@@ -655,7 +655,13 @@ button.link {
   .orbit-core-pulse,
   .orbit-ring,
   .orbit-node,
-  .employee-card {
+  .employee-card,
+  .auth-success,
+  .signout-transition,
+  .signout-mark::before,
+  .signout-mark::after,
+  .signout-mark span,
+  .signout-transition p {
     animation: none;
   }
 
@@ -1060,6 +1066,124 @@ footer {
 .auth-submit:disabled {
   cursor: wait;
   opacity: 0.72;
+}
+
+.auth-form-heading,
+.auth-form .field,
+.auth-submit,
+.auth-switch {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.auth-loading .auth-submit {
+  opacity: 0.82;
+}
+
+.auth-success {
+  pointer-events: none;
+  animation: auth-success-form 780ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.auth-success .auth-submit {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.auth-success .auth-submit span {
+  animation: auth-arrow 680ms ease-in-out infinite;
+}
+
+.signout-transition {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(12px);
+  animation: signout-enter 260ms ease-out both;
+}
+
+.signout-transition p {
+  margin: 18px 0 0;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: signout-text 500ms 180ms ease-out both;
+}
+
+.signout-mark {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.signout-mark::before,
+.signout-mark::after,
+.signout-mark span {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px solid var(--accent-strong);
+  border-radius: 50%;
+  animation: signout-orbit 720ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.signout-mark::after {
+  inset: 26px;
+  background: var(--ink);
+  border: 0;
+  animation: signout-core 720ms ease-out both;
+}
+
+.signout-mark span {
+  inset: 34px;
+  border: 0;
+  background: var(--accent);
+  animation: signout-dot 720ms ease-out both;
+}
+
+@keyframes auth-success-form {
+  0% { transform: scale(1); }
+  45% { transform: scale(.985); }
+  100% { opacity: .12; transform: translateX(28px) scale(.985); }
+}
+
+@keyframes auth-arrow {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(4px, -4px); }
+}
+
+@keyframes signout-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes signout-text {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes signout-orbit {
+  0% { opacity: 0; transform: scale(.2) rotate(-40deg); }
+  100% { opacity: 1; transform: scale(1) rotate(360deg); }
+}
+
+@keyframes signout-core {
+  0% { opacity: 0; transform: scale(.2); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes signout-dot {
+  0% { opacity: 0; transform: translate(-12px, 8px); }
+  100% { opacity: 1; transform: translate(0, 0); }
 }
 
 .form-error {

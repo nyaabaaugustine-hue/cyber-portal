@@ -5,15 +5,27 @@ import { useRouter } from 'next/navigation'
 
 export function LogoutButton() {
   const router = useRouter()
+  const [signingOut, setSigningOut] = useState(false)
   async function logout() {
+    setSigningOut(true)
     await fetch('/api/auth/logout', { method: 'POST' })
-    router.push('/')
-    router.refresh()
+    window.setTimeout(() => {
+      router.push('/')
+      router.refresh()
+    }, 720)
   }
   return (
-    <button type="button" className="btn secondary" onClick={logout}>
-      Sign out
-    </button>
+    <>
+      <button type="button" className="btn secondary" onClick={logout} disabled={signingOut}>
+        {signingOut ? 'Signing out...' : 'Sign out'}
+      </button>
+      {signingOut ? (
+        <div className="signout-transition" role="status" aria-live="polite">
+          <div className="signout-mark" aria-hidden="true"><span /></div>
+          <p>Closing your workspace</p>
+        </div>
+      ) : null}
+    </>
   )
 }
 

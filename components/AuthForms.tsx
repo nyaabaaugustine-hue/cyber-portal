@@ -9,6 +9,7 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [signedIn, setSignedIn] = useState(false)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -25,12 +26,15 @@ export function LoginForm() {
       setLoading(false)
       return
     }
-    router.push('/account')
-    router.refresh()
+    setSignedIn(true)
+    window.setTimeout(() => {
+      router.push('/account')
+      router.refresh()
+    }, 780)
   }
 
   return (
-    <form onSubmit={submit} className="auth-form">
+    <form onSubmit={submit} className={`auth-form ${loading ? 'auth-loading' : ''} ${signedIn ? 'auth-success' : ''}`}>
       <div className="auth-form-heading">
         <p>Welcome back</p>
         <h2>Sign in to Cyber AI</h2>
@@ -45,7 +49,7 @@ export function LoginForm() {
       </div>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       <button className="btn auth-submit" type="submit" disabled={loading}>
-        {loading ? 'Signing in...' : 'Sign in'}
+        {signedIn ? 'Opening workspace' : loading ? 'Signing in...' : 'Sign in'}
         {!loading ? <span aria-hidden="true">↗</span> : null}
       </button>
     </form>
