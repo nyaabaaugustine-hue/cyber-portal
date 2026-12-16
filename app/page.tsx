@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { WINDOWS_DOWNLOAD_URL } from '@/lib/download'
 import { employees } from '@/lib/employees'
+import ProductCarousel from '@/components/ProductCarousel'
 
 function AgentIcon({ index }: { index: number }) {
   const icons = [
@@ -123,6 +124,22 @@ export default function HomePage() {
             </ul>
           </article>
         ))}
+      </section>
+
+      <section className="product-showcase" aria-labelledby="product-title">
+        <div className="section-heading">
+          <p className="eyebrow">Inside the app</p>
+          <h2 id="product-title">See Cyber AI in action.</h2>
+        </div>
+        <p className="section-intro">
+          Real screens from the desktop app. Each slide is a live feature, captured from the
+          product.
+        </p>
+        <ProductCarousel />
+        <details className="embed-snippet">
+          <summary>Embed this tour on your site</summary>
+          <pre><code>{`<iframe src="https://cyber-al-billing.vercel.app/embed/product" width="640" height="420" frameborder="0" loading="lazy"></iframe>`}</code></pre>
+        </details>
       </section>
 
       <section className="workspace">
