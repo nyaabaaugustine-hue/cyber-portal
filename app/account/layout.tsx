@@ -28,7 +28,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
             <LogoutButton />
           </div>
         </div>
-        <AccountNav />
+        <AccountNav isAdmin={user.is_admin} />
       </aside>
       <div className="account-content">{children}</div>
     </div>

@@ -17,7 +17,7 @@ export type SubscriptionRules = {
 }
 
 const DEFAULT_RULES: SubscriptionRules = {
-  trialDays: 14,
+  trialDays: 7,
   gracePeriodDays: 7,
   oneTrialPerOrganisation: true,
   collectPaymentDuringTrial: false

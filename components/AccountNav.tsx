@@ -19,10 +19,15 @@ const SECTIONS = [
   { href: '/account/settings', label: 'Settings' }
 ]
 
-export function AccountNav() {
+export function AccountNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname()
   return (
     <nav className="account-nav">
+      {isAdmin ? (
+        <Link href="/admin" className="admin-nav-jump">
+          Admin console
+        </Link>
+      ) : null}
       {SECTIONS.map((section) => {
         const active =
           section.href === '/account'

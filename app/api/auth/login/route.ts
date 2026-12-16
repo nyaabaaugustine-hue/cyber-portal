@@ -13,8 +13,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_json' }, { status: 400 })
   }
   const email = (body.email ?? '').trim().toLowerCase()
-  const rows = await query<{ id: string; password_hash: string }>(
-    'select id, password_hash from users where email = $1 limit 1',
+  const rows = await query<{ id: string; password_hash: string; is_admin: boolean }>(
+    `select id, password_hash,
+            (is_admin or platform_role in ('admin','super_admin')) as is_admin
+       from users where email = $1 limit 1`,
     [email]
   )
   const user = rows[0]
@@ -22,5 +24,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_credentials' }, { status: 401 })
   }
   await createSession(user.id)
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, isAdmin: user.is_admin })
 }

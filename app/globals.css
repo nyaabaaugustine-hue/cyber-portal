@@ -1472,6 +1472,12 @@ footer {
 
 .account-nav a:hover { background: var(--surface); color: var(--fg); }
 .account-nav a.active { background: var(--accent); color: var(--ink); }
+.account-nav a.admin-nav-jump {
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
 
 .account-content { min-width: 0; }
 .account-content > h1 { margin-bottom: 6px; }

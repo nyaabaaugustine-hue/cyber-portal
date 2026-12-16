@@ -1,5 +1,9 @@
 import { db, query } from './db'
 import { currentMonthBounds } from './usage'
+import { encryptSecret, generateLicenceKey as makeLicenceKey, normalizeLicenceKey, sha256 } from './crypto'
+
+// ---- generated licence key + sales helpers (appended) ----
+
 
 /**
  * Super Admin data access (spec §11).
@@ -541,3 +545,219 @@ export async function saveSystemSetting(input: {
 }
 
 
+
+export type GeneratedLicence = {
+  key: string
+  licenceId: string
+  organisationId: string
+  subscriptionId: string
+  planCode: string
+  expiresAt: string
+}
+
+export async function generateLicenceKey(input: {
+  actorId: string
+  organisationId?: string
+  organisationName?: string
+  billingEmail?: string
+  planCode: string
+  interval?: 'monthly' | 'annual'
+  validityDays?: number
+  maxInstallations?: number
+}): Promise<GeneratedLicence> {
+  const interval: 'monthly' | 'annual' = input.interval === 'annual' ? 'annual' : 'monthly'
+  const validityDays = Math.min(Math.max(Number(input.validityDays ?? 365), 1), 3650)
+  const client = await db().connect()
+  try {
+    await client.query('begin')
+
+    let organisationId = (input.organisationId ?? '').trim()
+    if (!organisationId) {
+      const name = (input.organisationName ?? '').trim()
+      if (!name) throw new Error('organisation_required')
+      const inserted = await client.query<{ id: string }>(
+        `insert into organisations (name, billing_email, status)
+         values ($1, $2, 'active') returning id`,
+        [name, (input.billingEmail ?? '').trim()]
+      )
+      organisationId = inserted.rows[0].id
+    }
+
+    const planRes = await client.query<{
+      id: string
+      code: string
+      max_installations: number
+      monthly_price_minor: number
+      annual_price_minor: number
+      currency: string
+    }>('select id, code, max_installations, monthly_price_minor, annual_price_minor, currency from plans where code = $1 limit 1', [
+      input.planCode
+    ])
+    const plan = planRes.rows[0]
+    if (!plan) {
+      await client.query('rollback')
+      throw new Error('plan_not_found')
+    }
+
+    const expiresAt = new Date(Date.now() + validityDays * 24 * 60 * 60 * 1000)
+    const amountMinor = interval === 'annual' ? plan.annual_price_minor : plan.monthly_price_minor
+
+    const subRes = await client.query<{ id: string }>(
+      `insert into subscriptions
+         (organisation_id, plan_id, status, billing_interval, amount_minor, currency,
+          current_period_start, current_period_end, grace_until)
+       values ($1, $2, 'active', $3, $4, $5, now(), $6, null)
+       returning id`,
+      [organisationId, plan.id, interval, amountMinor, plan.currency, expiresAt]
+    )
+    const subscriptionId = subRes.rows[0].id
+
+    const maxInstallations =
+      input.maxInstallations && input.maxInstallations > 0 ? input.maxInstallations : plan.max_installations
+
+    const key = normalizeLicenceKey(makeLicenceKey())
+    const insertedLicence = await client.query<{ id: string }>(
+      `insert into licenses
+         (organisation_id, subscription_id, key_prefix, key_hash, key_encrypted, status,
+          expires_at, max_installations)
+       values ($1, $2, $3, $4, $5, 'active', $6, $7)
+       returning id`,
+      [
+        organisationId,
+        subscriptionId,
+        key.slice(0, 9),
+        sha256(key),
+        encryptSecret(key),
+        expiresAt,
+        maxInstallations
+      ]
+    )
+    const licenceId = insertedLicence.rows[0].id
+
+    await client.query(
+      `insert into audit_logs (organisation_id, actor_id, action, target, metadata)
+       values ($1, $2, 'admin.licenceGenerated', $3, $4)`,
+      [
+        organisationId,
+        input.actorId,
+        licenceId,
+        JSON.stringify({ planCode: plan.code, interval, validityDays, maxInstallations })
+      ]
+    )
+
+    await client.query('commit')
+    return {
+      key,
+      licenceId,
+      organisationId,
+      subscriptionId,
+      planCode: plan.code,
+      expiresAt: expiresAt.toISOString()
+    }
+  } catch (error) {
+    try {
+      await client.query('rollback')
+    } catch {
+      // no open transaction
+    }
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+export type SalesSummary = {
+  revenueThisMonthMinor: number
+  revenueAllTimeMinor: number
+  successfulPayments: number
+  pendingPayments: number
+  failedPayments: number
+  averageOrderMinor: number
+  byPlan: Array<{ plan_name: string | null; count: number; amount_minor: number }>
+}
+
+export async function getSalesSummary(): Promise<SalesSummary> {
+  const rows = await query<{
+    revenue_this_month_minor: number
+    revenue_all_time_minor: number
+    successful_payments: number
+    pending_payments: number
+    failed_payments: number
+    average_order_minor: number
+  }>(
+    `select
+       coalesce((select sum(amount_minor) from payments where status in ('success','successful') and paid_at >= date_trunc('month', now())), 0)::int as revenue_this_month_minor,
+       coalesce((select sum(amount_minor) from payments where status in ('success','successful')), 0)::int as revenue_all_time_minor,
+       (select count(*)::int from payments where status in ('success','successful')) as successful_payments,
+       (select count(*)::int from payments where status in ('pending','initiated')) as pending_payments,
+       (select count(*)::int from payments where status in ('failed','abandoned')) as failed_payments,
+       coalesce((select avg(amount_minor) from payments where status in ('success','successful')), 0)::int as average_order_minor`
+  )
+  const row = rows[0]
+  const byPlan = await query<{ plan_name: string | null; count: number; amount_minor: number }>(
+    `select p.name as plan_name, count(*)::int as count, coalesce(sum(pay.amount_minor), 0)::int as amount_minor
+       from payments pay left join plans p on p.id = pay.plan_id
+      where pay.status in ('success','successful')
+      group by p.name
+      order by amount_minor desc`
+  )
+  return {
+    revenueThisMonthMinor: row?.revenue_this_month_minor ?? 0,
+    revenueAllTimeMinor: row?.revenue_all_time_minor ?? 0,
+    successfulPayments: row?.successful_payments ?? 0,
+    pendingPayments: row?.pending_payments ?? 0,
+    failedPayments: row?.failed_payments ?? 0,
+    averageOrderMinor: row?.average_order_minor ?? 0,
+    byPlan
+  }
+}
+
+export type PlatformUser = {
+  id: string
+  email: string
+  name: string
+  is_admin: boolean
+  platform_role: string
+  created_at: string
+  last_login_at: string | null
+}
+
+export const PLATFORM_ROLES = ['user', 'admin', 'super_admin'] as const
+export type PlatformRole = (typeof PLATFORM_ROLES)[number]
+
+/** All portal users for the Users & Roles admin module. */
+export async function listPlatformUsers(): Promise<PlatformUser[]> {
+  return query<PlatformUser>(
+    `select id, email, name, is_admin, platform_role, created_at, last_login_at
+       from users order by created_at asc limit 500`
+  )
+}
+
+/** Promote or demote a user. Keeps the legacy is_admin flag in step and audits the change. */
+export async function setUserPlatformRole(input: {
+  actorId: string
+  userId: string
+  role: string
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!(PLATFORM_ROLES as readonly string[]).includes(input.role)) return { ok: false, reason: 'invalid_role' }
+  if (input.userId === input.actorId && input.role !== 'super_admin') {
+    return { ok: false, reason: 'cannot_demote_self' }
+  }
+  const rows = await query<{ email: string; platform_role: string }>(
+    'select email, platform_role from users where id = $1 limit 1',
+    [input.userId]
+  )
+  const target = rows[0]
+  if (!target) return { ok: false, reason: 'user_not_found' }
+  await query(
+    'update users set is_admin = $2, platform_role = $3, updated_at = now() where id = $1',
+    [input.userId, input.role !== 'user', input.role]
+  )
+  await writeAudit({
+    actorId: input.actorId,
+    action: 'admin.userRoleChanged',
+    target: input.userId,
+    metadata: { email: target.email, from: target.platform_role, to: input.role }
+  })
+  return { ok: true }
+}

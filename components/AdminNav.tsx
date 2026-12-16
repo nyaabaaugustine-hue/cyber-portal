@@ -7,12 +7,15 @@ import { usePathname } from 'next/navigation'
 const SECTIONS = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/customers', label: 'Customers' },
+  { href: '/admin/users', label: 'Users & Roles' },
   { href: '/admin/plans', label: 'Plans' },
   { href: '/admin/licences', label: 'Licences' },
+  { href: '/admin/sales', label: 'Sales & Keys' },
   { href: '/admin/payments', label: 'Payments' },
   { href: '/admin/promotions', label: 'Promotions' },
   { href: '/admin/costs', label: 'AI Costs' },
-  { href: '/admin/settings', label: 'Configuration' }
+  { href: '/admin/settings', label: 'Configuration' },
+  { href: '/account', label: 'My workspace' }
 ]
 
 export function AdminNav() {

@@ -3,9 +3,11 @@ import { db, query } from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
 import {
   addOrganisationNote,
+  generateLicenceKey,
   savePlanEntitlements,
   savePlanPricing,
   saveSystemSetting,
+  setUserPlatformRole,
   writeAudit,
   type PlanEntitlementRow
 } from '@/lib/admin'
@@ -15,10 +17,17 @@ export const runtime = 'nodejs'
 
 type Body = {
   action?: string
+  userId?: string
+  role?: string
   licenceId?: string
   organisationId?: string
-  days?: number
+  organisationName?: string
+  billingEmail?: string
   planCode?: string
+  interval?: string
+  validityDays?: number
+  maxInstallations?: number
+  days?: number
   status?: string
   body?: string
   planId?: string
@@ -304,6 +313,38 @@ export async function POST(request: Request) {
           client.release()
         }
         return NextResponse.json({ ok: true })
+      }
+
+      // ---- Platform users & roles (admin) ----
+      case 'setUserRole': {
+        if (!body.userId || !body.role) return NextResponse.json({ error: 'user_and_role_required' }, { status: 400 })
+        const result = await setUserPlatformRole({ actorId: user.id, userId: body.userId, role: body.role })
+        if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 })
+        return NextResponse.json({ ok: true })
+      }
+
+      // ---- Licence key generation (admin) ----
+      case 'generateLicenceKey': {
+        const planCode = (body.planCode ?? '').trim()
+        if (!planCode) return NextResponse.json({ error: 'plan_required' }, { status: 400 })
+        try {
+          const result = await generateLicenceKey({
+            actorId: user.id,
+            organisationId: body.organisationId,
+            organisationName: body.organisationName,
+            billingEmail: body.billingEmail,
+            planCode,
+            interval: body.interval === 'annual' ? 'annual' : 'monthly',
+            validityDays: body.validityDays,
+            maxInstallations: body.maxInstallations
+          })
+          return NextResponse.json({ ok: true, ...result })
+        } catch (error) {
+          return NextResponse.json(
+            { error: error instanceof Error ? error.message : 'generation_failed' },
+            { status: 400 }
+          )
+        }
       }
 
       default:

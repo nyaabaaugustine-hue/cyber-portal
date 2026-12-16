@@ -770,7 +770,7 @@ on conflict (code) do nothing;
 -- Platform settings (all configurable).
 insert into system_settings (key, value) values
   ('brand', '{"productName":"Cyber AI","brandName":"cyber-ai","supportEmail":"nyaaba@tgnesolutions.com","currency":"GHS","billingPortalUrl":"https://cyber-al-billing.vercel.app"}'::jsonb),
-  ('subscription_rules', '{"trialDays":14,"gracePeriodDays":7,"oneTrialPerOrganisation":true,"collectPaymentDuringTrial":false}'::jsonb),
+  ('subscription_rules', '{"trialDays":7,"gracePeriodDays":7,"oneTrialPerOrganisation":true,"collectPaymentDuringTrial":false}'::jsonb),
   ('usage_thresholds', '{"warn":70,"high":85,"critical":100,"overageEnabled":false}'::jsonb),
   ('usage_limits', '{"dailyTokens":null,"maxTaskExecutionSeconds":null,"maxConcurrentJobs":null,"maxToolCallsPerTask":null,"integrationLimit":null}'::jsonb),
   ('ai_prices', '{"models":[]}'::jsonb)

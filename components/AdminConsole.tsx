@@ -534,3 +534,162 @@ export function PaymentExceptionButton({ paymentId }: { paymentId: string }) {
     </span>
   )
 }
+
+/** Generate a new licence key manually (admin). Shows the plain key once. */
+export function GenerateKeyForm({ organisations, plans }: { organisations: Array<{ id: string; name: string }>; plans: Array<{ code: string; name: string }> }) {
+  const router = useRouter()
+  const [organisationId, setOrganisationId] = useState(organisations[0]?.id ?? '')
+  const [newOrgName, setNewOrgName] = useState('')
+  const [newOrgEmail, setNewOrgEmail] = useState('')
+  const [useNewOrg, setUseNewOrg] = useState(organisations.length === 0)
+  const [planCode, setPlanCode] = useState(plans[0]?.code ?? '')
+  const [interval, setInterval] = useState('monthly')
+  const [validityDays, setValidityDays] = useState('365')
+  const [maxInstallations, setMaxInstallations] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [generatedKey, setGeneratedKey] = useState('')
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    setGeneratedKey('')
+    const payload: Record<string, unknown> = {
+      action: 'generateLicenceKey',
+      planCode,
+      interval,
+      validityDays: Math.round(Number(validityDays || 365))
+    }
+    if (maxInstallations.trim()) payload.maxInstallations = Math.round(Number(maxInstallations))
+    if (useNewOrg) {
+      payload.organisationName = newOrgName.trim()
+      payload.billingEmail = newOrgEmail.trim()
+    } else {
+      payload.organisationId = organisationId
+    }
+    const res = await fetch('/api/admin/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    const json = (await res.json().catch(() => ({}))) as { key?: string; error?: string; ok?: boolean }
+    setBusy(false)
+    if (!res.ok || !json.key) {
+      setError(json.error ?? 'Failed to generate key')
+      return
+    }
+    setGeneratedKey(json.key)
+    router.refresh()
+  }
+
+  return (
+    <form onSubmit={submit} className="admin-form">
+      <div className="admin-form-row">
+        <div>
+          <label>Organisation</label>
+          <select value={useNewOrg ? '__new__' : organisationId} onChange={(e) => {
+            if (e.target.value === '__new__') setUseNewOrg(true)
+            else { setUseNewOrg(false); setOrganisationId(e.target.value) }
+          }}>
+            {organisations.map((org) => (
+              <option key={org.id} value={org.id}>{org.name}</option>
+            ))}
+            <option value="__new__">+ Create new organisation</option>
+          </select>
+        </div>
+        <div>
+          <label>Plan</label>
+          <select value={planCode} onChange={(e) => setPlanCode(e.target.value)}>
+            {plans.map((plan) => (
+              <option key={plan.code} value={plan.code}>{plan.name}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {useNewOrg ? (
+        <div className="admin-form-row">
+          <div>
+            <label>New organisation name</label>
+            <input value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} required />
+          </div>
+          <div>
+            <label>Billing email</label>
+            <input type="email" value={newOrgEmail} onChange={(e) => setNewOrgEmail(e.target.value)} />
+          </div>
+        </div>
+      ) : null}
+      <div className="admin-form-row">
+        <div>
+          <label>Interval</label>
+          <select value={interval} onChange={(e) => setInterval(e.target.value)}>
+            <option value="monthly">Monthly</option>
+            <option value="annual">Annual</option>
+          </select>
+        </div>
+        <div>
+          <label>Validity (days)</label>
+          <input type="number" min="1" value={validityDays} onChange={(e) => setValidityDays(e.target.value)} />
+        </div>
+      </div>
+      <div>
+        <label>Max installations (blank = plan default)</label>
+        <input type="number" min="1" value={maxInstallations} onChange={(e) => setMaxInstallations(e.target.value)} />
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      {generatedKey ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <p className="muted" style={{ margin: 0 }}>Generated key (copy now — it will not be shown again):</p>
+          <code style={{ display: 'block', marginTop: 8, fontSize: 16, wordBreak: 'break-all' }}>{generatedKey}</code>
+        </div>
+      ) : null}
+      <button className="btn" type="submit" disabled={busy} style={{ marginTop: 12 }}>
+        {busy ? 'Generating...' : 'Generate licence key'}
+      </button>
+    </form>
+  )
+}
+
+/** Promote or demote a portal user. */
+export function UserRoleForm({
+  userId,
+  role,
+  isSelf
+}: {
+  userId: string
+  role: string
+  isSelf: boolean
+}) {
+  const router = useRouter()
+  const [value, setValue] = useState(role)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    const result = await postAction({ action: 'setUserRole', userId, role: value })
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error ?? 'Failed')
+      return
+    }
+    router.refresh()
+  }
+
+  return (
+    <form onSubmit={submit} className="actions" style={{ marginBottom: 0 }}>
+      <select value={value} onChange={(e) => setValue(e.target.value)} style={{ marginBottom: 0 }}>
+        <option value="user">user</option>
+        <option value="admin">admin</option>
+        <option value="super_admin">super_admin</option>
+      </select>
+      <button className="btn secondary" type="submit" disabled={busy || value === role || (isSelf && value !== 'super_admin')}>
+        {busy ? 'Saving...' : 'Save'}
+      </button>
+      {isSelf ? <span className="muted" style={{ fontSize: 12 }}>You</span> : null}
+      {error ? <span className="error">{error}</span> : null}
+    </form>
+  )
+}

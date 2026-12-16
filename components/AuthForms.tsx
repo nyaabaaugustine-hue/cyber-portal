@@ -20,7 +20,7 @@ export function LoginForm() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     })
-    const json = (await res.json()) as { error?: string }
+    const json = (await res.json()) as { error?: string; isAdmin?: boolean }
     if (!res.ok) {
       setError(json.error ?? 'Login failed')
       setLoading(false)
@@ -28,7 +28,7 @@ export function LoginForm() {
     }
     setSignedIn(true)
     window.setTimeout(() => {
-      router.push('/account')
+      router.push(json.isAdmin ? '/admin' : '/account')
       router.refresh()
     }, 780)
   }
