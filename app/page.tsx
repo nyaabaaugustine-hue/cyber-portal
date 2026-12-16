@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { WINDOWS_DOWNLOAD_URL } from '@/lib/download'
 import { employees } from '@/lib/employees'
 
 function AgentIcon({ index }: { index: number }) {
@@ -38,7 +39,7 @@ export default function HomePage() {
             <Link className="btn" href="/pricing">
               Explore plans <span aria-hidden="true">↗</span>
             </Link>
-            <a className="btn secondary trial-download" href={process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL || '/activate'}>
+            <a className="btn secondary trial-download" href={WINDOWS_DOWNLOAD_URL} download>
               Download Windows trial <span aria-hidden="true">↓</span>
             </a>
             <Link className="text-link" href="/#workforce">

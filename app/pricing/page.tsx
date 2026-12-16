@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { query } from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
+import { WINDOWS_DOWNLOAD_URL } from '@/lib/download'
 import { CheckoutButton } from '@/components/CheckoutButton'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +63,8 @@ export default async function PricingPage({
         </div>
         <a
           className="btn trial-download"
-          href={process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL || '/activate'}
+          href={WINDOWS_DOWNLOAD_URL}
+          download
         >
           Download 5-day trial <span aria-hidden="true">↓</span>
         </a>

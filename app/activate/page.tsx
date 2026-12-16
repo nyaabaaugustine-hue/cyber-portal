@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { WINDOWS_DOWNLOAD_URL } from '@/lib/download'
 
 export default function ActivatePage() {
   return (
@@ -14,7 +15,8 @@ export default function ActivatePage() {
           <p>Your licence key is issued after payment is verified. Sign in to your account to view it.</p>
           <a
             className="btn trial-download"
-            href={process.env.NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL || '/support'}
+            href={WINDOWS_DOWNLOAD_URL}
+            download
           >
             Download Windows trial <span aria-hidden="true">↓</span>
           </a>
