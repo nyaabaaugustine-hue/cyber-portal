@@ -1540,6 +1540,23 @@ footer {
 
 .admin-form { max-width: 560px; }
 .admin-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.subscribe-hero { border-color: var(--accent); }
+.subscribe-steps { margin: 8px 0 18px; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.subscribe-steps li + li { margin-top: 4px; }
+.subscribe-switch { display: inline-flex; gap: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; margin-bottom: 16px; }
+.subscribe-switch button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.subscribe-switch button.active { background: var(--accent); color: var(--ink); }
+.subscribe-switch button span { font-weight: 400; opacity: 0.75; }
+.subscribe-plan { display: flex; flex-direction: column; gap: 6px; }
+.subscribe-plan h3 { margin: 0; }
+.subscribe-desc { margin: 0; font-size: 13px; }
+.subscribe-price { margin: 6px 0 0; }
+.subscribe-price strong { font-size: 22px; letter-spacing: -0.03em; }
+.subscribe-meta { margin: 0 0 10px; font-size: 13px; }
+.subscribe-note { margin: 14px 0 0; font-size: 13px; }
+.licence-key-card { border-color: var(--accent); }
+.licence-key { display: block; font-size: 20px; letter-spacing: 0.04em; word-break: break-all; }
 .admin-form-row > label { display: block; }
 
 @media (max-width: 700px) {

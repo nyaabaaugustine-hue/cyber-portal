@@ -44,6 +44,7 @@ export default async function AdminUsersPage() {
                     <UserRoleForm
                       userId={user.id}
                       role={user.platform_role}
+                      actorRole={me?.platform_role ?? 'admin'}
                       isSelf={me?.id === user.id}
                     />
                   </td>

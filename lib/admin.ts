@@ -604,11 +604,11 @@ export async function generateLicenceKey(input: {
 
     const subRes = await client.query<{ id: string }>(
       `insert into subscriptions
-         (organisation_id, plan_id, status, billing_interval, amount_minor, currency,
+         (organisation_id, plan_id, status, billing_interval, amount_minor,
           current_period_start, current_period_end, grace_until)
-       values ($1, $2, 'active', $3, $4, $5, now(), $6, null)
+       values ($1, $2, 'active', $3, $4, now(), $5, null)
        returning id`,
-      [organisationId, plan.id, interval, amountMinor, plan.currency, expiresAt]
+      [organisationId, plan.id, interval, amountMinor, expiresAt]
     )
     const subscriptionId = subRes.rows[0].id
 
@@ -736,19 +736,27 @@ export async function listPlatformUsers(): Promise<PlatformUser[]> {
 /** Promote or demote a user. Keeps the legacy is_admin flag in step and audits the change. */
 export async function setUserPlatformRole(input: {
   actorId: string
+  actorRole: string
   userId: string
   role: string
 }): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!(PLATFORM_ROLES as readonly string[]).includes(input.role)) return { ok: false, reason: 'invalid_role' }
-  if (input.userId === input.actorId && input.role !== 'super_admin') {
-    return { ok: false, reason: 'cannot_demote_self' }
-  }
+  if (input.userId === input.actorId) return { ok: false, reason: 'cannot_change_self' }
+  const actorIsSuper = input.actorRole === 'super_admin'
+  if (!actorIsSuper && input.actorRole !== 'admin') return { ok: false, reason: 'forbidden' }
   const rows = await query<{ email: string; platform_role: string }>(
     'select email, platform_role from users where id = $1 limit 1',
     [input.userId]
   )
   const target = rows[0]
   if (!target) return { ok: false, reason: 'user_not_found' }
+  if (target.platform_role === input.role) return { ok: true }
+  if (!actorIsSuper) {
+    // Plain admins can only promote a normal user to admin.
+    if (target.platform_role !== 'user' || input.role !== 'admin') {
+      return { ok: false, reason: 'super_admin_required' }
+    }
+  }
   await query(
     'update users set is_admin = $2, platform_role = $3, updated_at = now() where id = $1',
     [input.userId, input.role !== 'user', input.role]

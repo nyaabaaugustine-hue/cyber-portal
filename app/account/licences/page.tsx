@@ -1,7 +1,9 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { query } from '@/lib/db'
 import { getCurrentUser, getMembership } from '@/lib/auth'
-import { InstallationDeactivate, LicenceResetRequest } from '@/components/PortalActions'
+import { InstallationDeactivate, LicenceResetRequest, CopyKey } from '@/components/PortalActions'
+import { decryptSecret } from '@/lib/crypto'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +17,7 @@ export default async function LicencesPage() {
   const licences = await query<{
     id: string
     key_prefix: string
+    key_encrypted: string | null
     status: string
     issued_at: string
     expires_at: string | null
@@ -22,7 +25,7 @@ export default async function LicencesPage() {
     last_validation_at: string | null
     revoked_at: string | null
   }>(
-    `select id, key_prefix, status, issued_at, expires_at, max_installations, last_validation_at, revoked_at
+    `select id, key_prefix, key_encrypted, status, issued_at, expires_at, max_installations, last_validation_at, revoked_at
        from licenses where organisation_id = $1
       order by created_at desc limit 1`,
     [orgId]
@@ -45,6 +48,7 @@ export default async function LicencesPage() {
 
   const activeInstalls = installs.filter((install) => !install.revoked_at)
   const canManage = membership.role === 'owner' || membership.role === 'admin'
+  const fullKey = canManage && licence?.key_encrypted ? decryptSecret(licence.key_encrypted) : null
 
   return (
     <div className="stack">
@@ -55,10 +59,27 @@ export default async function LicencesPage() {
 
       {!licence ? (
         <div className="card">
-          <p className="muted">A licence appears here after a verified payment.</p>
+          <p className="muted">No licence yet. Subscribe to a plan and your key appears here after a verified payment.</p>
+          <p style={{ marginTop: 12 }}>
+            <Link className="btn" href="/account">
+              Choose a plan
+            </Link>
+          </p>
         </div>
       ) : (
         <>
+          {fullKey ? (
+            <div className="card licence-key-card">
+              <p className="eyebrow">Licence key</p>
+              <code className="licence-key">{fullKey}</code>
+              <div style={{ marginTop: 12 }}>
+                <CopyKey value={fullKey} />
+              </div>
+              <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
+                Enter this key in the Cyber AI desktop app to activate it.
+              </p>
+            </div>
+          ) : null}
           <div className="stat-grid">
             <div className="stat">
               <p className="stat-label">Activation status</p>
@@ -71,7 +92,7 @@ export default async function LicencesPage() {
               <p className="stat-value" style={{ fontSize: 18 }}>
                 <code>{`${licence.key_prefix}••••••••`}</code>
               </p>
-              <p className="stat-note">Full key was delivered with your activation instructions</p>
+              <p className="stat-note">{canManage ? 'Shown above' : 'Ask an owner or admin for the full key'}</p>
             </div>
             <div className="stat">
               <p className="stat-label">Expiration</p>

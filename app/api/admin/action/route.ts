@@ -318,7 +318,7 @@ export async function POST(request: Request) {
       // ---- Platform users & roles (admin) ----
       case 'setUserRole': {
         if (!body.userId || !body.role) return NextResponse.json({ error: 'user_and_role_required' }, { status: 400 })
-        const result = await setUserPlatformRole({ actorId: user.id, userId: body.userId, role: body.role })
+        const result = await setUserPlatformRole({ actorId: user.id, actorRole: user.platform_role, userId: body.userId, role: body.role })
         if (!result.ok) return NextResponse.json({ error: result.reason }, { status: 400 })
         return NextResponse.json({ ok: true })
       }

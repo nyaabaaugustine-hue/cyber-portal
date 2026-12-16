@@ -10,6 +10,7 @@ export type SessionUser = {
   email: string
   name: string
   is_admin: boolean
+  platform_role: string
 }
 
 export type Membership = {
@@ -48,7 +49,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = store.get(SESSION_COOKIE)?.value
   if (!token) return null
   const rows = await query<SessionUser>(
-    `select u.id, u.email, u.name,
+    `select u.id, u.email, u.name, u.platform_role,
             (u.is_admin or u.platform_role in ('admin','super_admin')) as is_admin
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now()

@@ -262,3 +262,24 @@ export function LicenceResetRequest({ licenceId }: { licenceId: string }) {
     </div>
   )
 }
+
+/** Copies the licence key to the clipboard. */
+export function CopyKey({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <button type="button" className="btn secondary" onClick={copy}>
+      {copied ? 'Copied' : 'Copy key'}
+    </button>
+  )
+}

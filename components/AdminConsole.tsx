@@ -650,27 +650,52 @@ export function GenerateKeyForm({ organisations, plans }: { organisations: Array
   )
 }
 
-/** Promote or demote a portal user. */
+/** Promote or demote a portal user. Buttons depend on the target's type and the actor's role. */
 export function UserRoleForm({
   userId,
   role,
+  actorRole,
   isSelf
 }: {
   userId: string
   role: string
+  actorRole: string
   isSelf: boolean
 }) {
   const router = useRouter()
-  const [value, setValue] = useState(role)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const actorIsSuper = actorRole === 'super_admin'
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setBusy(true)
+  if (isSelf) return <span className="muted" style={{ fontSize: 12 }}>You</span>
+
+  type Choice = { label: string; next: string; confirm?: string }
+  const choices: Choice[] = []
+  if (role === 'user') {
+    choices.push({ label: 'Promote to admin', next: 'admin' })
+    if (actorIsSuper) choices.push({ label: 'Make super admin', next: 'super_admin' })
+  } else if (role === 'admin') {
+    if (actorIsSuper) {
+      choices.push({ label: 'Make super admin', next: 'super_admin' })
+      choices.push({ label: 'Demote to user', next: 'user', confirm: 'Remove admin access from this user?' })
+    }
+  } else if (role === 'super_admin') {
+    if (actorIsSuper) {
+      choices.push({ label: 'Demote to admin', next: 'admin', confirm: 'Change this user from super admin to admin?' })
+      choices.push({ label: 'Demote to user', next: 'user', confirm: 'Remove all admin access from this user?' })
+    }
+  }
+
+  if (choices.length === 0) {
+    return <span className="muted" style={{ fontSize: 12 }}>Only a super admin can change this user.</span>
+  }
+
+  async function change(choice: Choice) {
+    if (choice.confirm && !window.confirm(choice.confirm)) return
+    setBusy(choice.next)
     setError('')
-    const result = await postAction({ action: 'setUserRole', userId, role: value })
-    setBusy(false)
+    const result = await postAction({ action: 'setUserRole', userId, role: choice.next })
+    setBusy('')
     if (!result.ok) {
       setError(result.error ?? 'Failed')
       return
@@ -679,17 +704,19 @@ export function UserRoleForm({
   }
 
   return (
-    <form onSubmit={submit} className="actions" style={{ marginBottom: 0 }}>
-      <select value={value} onChange={(e) => setValue(e.target.value)} style={{ marginBottom: 0 }}>
-        <option value="user">user</option>
-        <option value="admin">admin</option>
-        <option value="super_admin">super_admin</option>
-      </select>
-      <button className="btn secondary" type="submit" disabled={busy || value === role || (isSelf && value !== 'super_admin')}>
-        {busy ? 'Saving...' : 'Save'}
-      </button>
-      {isSelf ? <span className="muted" style={{ fontSize: 12 }}>You</span> : null}
+    <span className="actions" style={{ marginBottom: 0 }}>
+      {choices.map((choice) => (
+        <button
+          key={choice.next}
+          type="button"
+          className="btn secondary"
+          disabled={busy !== ''}
+          onClick={() => change(choice)}
+        >
+          {busy === choice.next ? 'Saving...' : choice.label}
+        </button>
+      ))}
       {error ? <span className="error">{error}</span> : null}
-    </form>
+    </span>
   )
 }

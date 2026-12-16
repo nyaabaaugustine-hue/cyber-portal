@@ -4,6 +4,7 @@ import { query } from '@/lib/db'
 import { getCurrentUser, getMembership } from '@/lib/auth'
 import { getPlanEntitlements } from '@/lib/entitlements'
 import { getUsageOverview } from '@/lib/usage'
+import { SubscribePanel } from '@/components/SubscribePanel'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,6 +52,44 @@ export default async function AccountOverviewPage() {
   )
   const subscription = subs[0] ?? null
 
+  const [licences, plans] = await Promise.all([
+    query<{ status: string; expires_at: string | null; key_prefix: string }>(
+      `select status, expires_at, key_prefix from licenses
+        where organisation_id = $1 order by created_at desc limit 1`,
+      [orgId]
+    ),
+    query<{
+      code: string
+      name: string
+      description: string
+      currency: string
+      monthly_price_minor: number
+      annual_price_minor: number
+      max_employees: number
+      max_installations: number
+    }>(
+      `select code, name, description, currency, monthly_price_minor, annual_price_minor,
+              max_employees, max_installations
+         from plans where active = true and monthly_price_minor > 0
+        order by sort_order asc, monthly_price_minor asc`
+    )
+  ])
+  const licence = licences[0] ?? null
+  const licenceActive =
+    !!licence &&
+    licence.status === 'active' &&
+    (!licence.expires_at || new Date(licence.expires_at).getTime() > Date.now())
+  const subscribePlans = plans.map((plan) => ({
+    code: plan.code,
+    name: plan.name,
+    description: plan.description,
+    currency: plan.currency,
+    monthlyPriceMinor: plan.monthly_price_minor,
+    annualPriceMinor: plan.annual_price_minor,
+    maxEmployees: plan.max_employees,
+    maxInstallations: plan.max_installations
+  }))
+
   const [activeEmployees, payments, tasks, approvals, upgrades] = await Promise.all([
     query<{ n: number }>(
       "select count(*)::int as n from ai_employees where organisation_id = $1 and active = true",
@@ -96,6 +135,31 @@ export default async function AccountOverviewPage() {
         <h1>Overview</h1>
         <p className="muted">A snapshot of your plan, usage and AI workforce.</p>
       </div>
+
+      {licenceActive ? (
+        <div className="card licence-status-card">
+          <p style={{ margin: 0 }}>
+            Your licence is <span className="pill on">active</span>{' '}
+            <span className="muted">({licence?.key_prefix ?? ''}••••••••)</span>
+          </p>
+          <p style={{ margin: '10px 0 0' }}>
+            <Link className="text-link" href="/account/licences">
+              View and copy your licence key
+            </Link>
+          </p>
+        </div>
+      ) : (
+        <div className="card subscribe-hero">
+          <p className="eyebrow">Step 1 of 3</p>
+          <h2>Get your licence key</h2>
+          <ol className="subscribe-steps">
+            <li>Pick a plan below.</li>
+            <li>Pay securely with Paystack.</li>
+            <li>Copy your key on the Licences page and activate Cyber AI.</li>
+          </ol>
+          <SubscribePanel plans={subscribePlans} />
+        </div>
+      )}
 
       <div className="stat-grid">
         <div className="stat">
