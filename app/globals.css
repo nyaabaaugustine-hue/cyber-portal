@@ -1600,3 +1600,39 @@ footer {
 .investor-submit { justify-self: start; }
 .investor-note { font-size: 12px; color: var(--muted); margin: 0; }
 @media (max-width: 600px) { .investor-row { grid-template-columns: 1fr; } .investor-hero h1 { font-size: 32px; } }
+
+.hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 320px;
+}
+
+.hero-banner picture,
+.hero-banner img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+}
+
+.feature-highlight {
+  padding: 64px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.feature-highlight-media {
+  margin-top: 32px;
+  display: flex;
+  justify-content: center;
+}
+
+.feature-highlight-media picture,
+.feature-highlight-media img {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+}

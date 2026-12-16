@@ -48,19 +48,18 @@ export default function HomePage() {
             </Link>
           </div>
         </div>
-        <div className="orbit" aria-label="Cyber AI team network">
-          <div className="orbit-ring ring-one" />
-          <div className="orbit-ring ring-two" />
-          <div className="orbit-core">
-            <span className="orbit-core-pulse" aria-hidden="true" />
-            <span>ORION</span>
-            <small>Chief of Staff</small>
-          </div>
-          {['HERALD', 'ANCHOR', 'LEDGER', 'FORGE', 'PULSE', 'PEOPLE', 'NEXUS', 'MERIDIAN', 'INSIGHT'].map((name, index) => (
-            <span className={`orbit-node node-${index + 1}`} key={name} aria-label={name}>
-              <span>{name.slice(0, 1)}</span>
-            </span>
-          ))}
+        <div className="hero-banner" aria-label="Cyber AI hero banner">
+          <picture>
+            <source
+              media="(max-width: 700px)"
+              srcSet="https://res.cloudinary.com/dx1nrew3h/image/upload/v1797446804/Cyber_Hero_Banner_Mobile_pmpye1.png"
+            />
+            <img
+              src="https://res.cloudinary.com/dx1nrew3h/image/upload/v1797446761/Cyber_Website_Hero_Banner_iihgsu.png"
+              alt="Cyber AI hero banner"
+              loading="eager"
+            />
+          </picture>
         </div>
       </section>
 
@@ -124,6 +123,29 @@ export default function HomePage() {
             </ul>
           </article>
         ))}
+      </section>
+
+      <section className="feature-highlight" aria-labelledby="work-modes-title">
+        <div className="section-heading">
+          <p className="eyebrow">Work modes</p>
+          <h2 id="work-modes-title">Choose how you work.</h2>
+        </div>
+        <p className="section-intro">
+          Pick chat or terminal mode when you start. Switch any time.
+        </p>
+        <div className="feature-highlight-media">
+          <picture>
+            <source
+              media="(max-width: 700px)"
+              srcSet="https://res.cloudinary.com/dx1nrew3h/image/upload/v1797446804/Cyber_Feature_Card_Mobile_qrvf1r.png"
+            />
+            <img
+              src="https://res.cloudinary.com/dx1nrew3h/image/upload/v1797446759/Orca_Feature_Card_1_Work_Modes_xzrusx.png"
+              alt="Work modes feature card"
+              loading="lazy"
+            />
+          </picture>
+        </div>
       </section>
 
       <section className="product-showcase" aria-labelledby="product-title">
